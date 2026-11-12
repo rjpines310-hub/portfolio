@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Session } from '@supabase/supabase-js'
-import { Lock, LogOut, Loader2, Mail, MailOpen, Trash2, RefreshCw, Reply, Inbox, AlertCircle } from 'lucide-react'
+import { Lock, LogOut, Loader2, Mail, MailOpen, Trash2, RefreshCw, Reply, Inbox, AlertCircle, Bell, BellOff } from 'lucide-react'
 import { supabase, type Message } from '../lib/supabase'
+import { pushSupported, currentSubscription, enablePush, disablePush } from '../lib/push'
 
 const field = 'w-full px-4 py-3 rounded-lg bg-bg border border-white/10 focus:border-primary transition outline-none'
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -72,6 +73,27 @@ function Login() {
   )
 }
 
+// Turns desktop notification bubbles on or off for this browser
+function AlertsButton({ onError }: { onError: (e: string) => void }) {
+  const [on, setOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { void currentSubscription().then(s => setOn(!!s && Notification.permission === 'granted')) }, [])
+  if (!pushSupported()) return null
+
+  const toggle = async () => {
+    setBusy(true)
+    if (on) { await disablePush(); setOn(false) }
+    else { const err = await enablePush(); if (err) onError(err); else { setOn(true); onError('') } }
+    setBusy(false)
+  }
+  return (
+    <button onClick={() => void toggle()} disabled={busy || on === null} title="Get a desktop notification when a new message arrives"
+      className={`px-4 py-2 rounded-full border inline-flex items-center gap-1.5 disabled:opacity-60 ${on ? 'bg-accent/20 border-accent text-accent' : 'border-white/10 text-muted hover:text-text'}`}>
+      {busy ? <Loader2 size={14} className="animate-spin"/> : on ? <Bell size={14}/> : <BellOff size={14}/>} Desktop alerts {on ? 'on' : 'off'}
+    </button>
+  )
+}
+
 function InboxView({ email }: { email: string }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
@@ -87,6 +109,15 @@ function InboxView({ email }: { email: string }) {
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  // live inbox: new messages slide in without refreshing
+  useEffect(() => {
+    const ch = supabase!.channel('inbox')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) =>
+        setMessages(ms => ms.some(x => x.id === (m as Message).id) ? ms : [m as Message, ...ms]))
+      .subscribe()
+    return () => { void supabase!.removeChannel(ch) }
+  }, [])
 
   const setRead = async (m: Message, read: boolean) => {
     setMessages(ms => ms.map(x => x.id === m.id ? { ...x, read } : x))
@@ -118,6 +149,7 @@ function InboxView({ email }: { email: string }) {
           <p className="mt-1 text-sm text-muted">{messages.length} total · {unread} unread · signed in as {email}</p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
+          <AlertsButton onError={setError}/>
           <button onClick={() => setOnlyUnread(!onlyUnread)} className={`px-4 py-2 rounded-full border ${onlyUnread ? 'bg-accent/20 border-accent text-accent' : 'border-white/10 text-muted hover:text-text'}`}>Unread only</button>
           <button onClick={() => { setLoading(true); void load() }} className="px-4 py-2 rounded-full border border-white/10 text-muted hover:text-text inline-flex items-center gap-1.5"><RefreshCw size={14} className={loading ? 'animate-spin' : ''}/> Refresh</button>
           <button onClick={() => void supabase!.auth.signOut()} className="px-4 py-2 rounded-full border border-white/10 text-muted hover:text-text inline-flex items-center gap-1.5"><LogOut size={14}/> Sign out</button>

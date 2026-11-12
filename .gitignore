@@ -25,3 +25,6 @@ dist-ssr
 
 .vercel
 .env*
+
+# SQL with real secrets filled in
+*.private.sql
