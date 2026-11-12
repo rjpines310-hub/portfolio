@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #0B1210;
+  --surface: #14201A;
+  --primary: #2F855A;
+  --accent: #A5E6C1;
+  --text: #F4F7F5;
+  --muted: #A0ADA5;
+}
+
+@theme {
+  --color-bg: #0B1210;
+  --color-surface: #14201A;
+  --color-primary: #2F855A;
+  --color-accent: #A5E6C1;
+  --color-text: #F4F7F5;
+  --color-muted: #A0ADA5;
+  --font-sans: "Inter", "Manrope", system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+}
+
+/* Light theme: swap the palette. "white" becomes ink so translucent white borders,
+   glass panels and hovers (border-white/10, bg-white/5 …) turn into subtle dark tints. */
+html:not(.dark) {
+  --bg: #F3F6F2;
+  --surface: #FFFFFF;
+  --text: #0F1A14;
+  --muted: #56655C;
+  --accent: #1F7A4F;
+  --color-bg: #F3F6F2;
+  --color-surface: #FFFFFF;
+  --color-primary: #2F855A;
+  --color-accent: #1F7A4F;
+  --color-text: #0F1A14;
+  --color-muted: #56655C;
+  --color-white: #0F1A14;
+  color-scheme: light;
+}
+html.dark { color-scheme: dark; }
+
+html { scroll-behavior: smooth; }
+body { transition: background-color 0.4s, color 0.4s; }
+body { background: var(--bg); color: var(--text); }
+/* white die-cut outline around background-removed photos */
+.sticker {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+}
+
+/* endless strips: content is rendered twice, so sliding by half loops seamlessly */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { display: flex; width: max-content; animation: marquee var(--marquee-dur, 50s) linear infinite; }
+.marquee-reverse { animation-direction: reverse; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }

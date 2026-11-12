@@ -1,0 +1,517 @@
+/* 3D flip book. Everything inside .bk-stage is sized in em, and the stage's
+   font-size is derived from the page width, so pages scale as one unit. */
+
+.bk-stage {
+  --paper: #f6f1e4;
+  --paper-deep: #ebe3cf;
+  --ink: #1d2a23;
+  --ink-soft: #5b6860;
+  --ink-accent: #2f855a;
+  --leather: #143424;
+  --foil-hi: #f4e3b2;
+  --foil: #d6ba78;
+  --foil-lo: #a9853f;
+  --ease-flip: cubic-bezier(0.645, 0.045, 0.355, 1);
+
+  position: relative;
+  margin: 0 auto;
+  perspective: 2400px;
+  perspective-origin: 50% 40%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.bk-shadow {
+  position: absolute;
+  top: 3%;
+  bottom: -1%;
+  border-radius: 0.6em;
+  box-shadow: 0 2.4em 3.6em -0.8em rgba(0, 0, 0, 0.65), 0 0.6em 1.2em rgba(0, 0, 0, 0.35);
+  transition: left 0.9s var(--ease-flip), width 0.9s var(--ease-flip);
+  pointer-events: none;
+}
+
+.bk-book {
+  position: absolute;
+  top: 0;
+  transition: transform 0.9s var(--ease-flip);
+}
+
+.bk-leaf {
+  --d: 0ms;
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  /* z-index swaps halfway through the turn, when the leaf stands on its edge */
+  transition: transform 0.9s var(--ease-flip) var(--d), z-index 0s linear calc(var(--d) + 0.45s);
+  cursor: pointer;
+  /* pre-rasterised layer: avoids a hitch when z-index swaps halfway through the turn */
+  will-change: transform;
+}
+.bk-leaf.is-turned { transform: rotateY(-180deg); }
+
+/* single-page mode: turned leaves would hang off the left edge, so hide them once they land */
+.is-single .bk-leaf.is-turned {
+  visibility: hidden;
+  transition: transform 0.9s var(--ease-flip) var(--d), z-index 0s linear calc(var(--d) + 0.45s), visibility 0s linear calc(var(--d) + 0.9s);
+}
+
+@media (hover: hover) {
+  .bk-leaf.can-next:hover { transform: rotateY(-9deg); }
+  .bk-leaf.can-prev:hover { transform: rotateY(-171deg); }
+}
+
+.bk-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.bk-back { transform: rotateY(180deg); }
+.bk-face[inert] { pointer-events: none; }
+
+/* ---------- page surfaces ---------- */
+
+.bk-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.bk-front .bk-page { border-radius: 0 0.45em 0.45em 0; }
+.bk-back .bk-page { border-radius: 0.45em 0 0 0.45em; }
+
+.bk-paper {
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 60%, rgba(120, 95, 50, 0.08)),
+    var(--paper);
+  color: var(--ink);
+  padding: 1.6em 2em 1.2em;
+}
+/* gutter shading toward the spine, and a hint of stacked page edges */
+.bk-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bk-front .bk-paper::after {
+  background: linear-gradient(to right, rgba(60, 40, 10, 0.22), rgba(60, 40, 10, 0.06) 5%, transparent 13%);
+  box-shadow: inset -0.12em 0 0 var(--paper-deep), inset -0.24em 0 0 #fff8, inset -0.36em 0 0 var(--paper-deep);
+}
+.bk-back .bk-paper::after {
+  background: linear-gradient(to left, rgba(60, 40, 10, 0.22), rgba(60, 40, 10, 0.06) 5%, transparent 13%);
+  box-shadow: inset 0.12em 0 0 var(--paper-deep), inset 0.24em 0 0 #fff8, inset 0.36em 0 0 var(--paper-deep);
+}
+
+.bk-running {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.56em;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding-bottom: 0.7em;
+  border-bottom: 1px solid rgba(29, 42, 35, 0.14);
+}
+.bk-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85em;
+  padding-top: 1.1em;
+}
+.bk-folio {
+  text-align: center;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 0.7em;
+  color: var(--ink-soft);
+  padding-top: 0.6em;
+}
+
+/* ---------- covers & endpaper ---------- */
+
+.bk-cover,
+.bk-back-cover {
+  background:
+    radial-gradient(90% 70% at 30% 20%, rgba(255, 255, 255, 0.07), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 5px),
+    linear-gradient(160deg, #1c4430, var(--leather) 55%, #0b2115);
+  color: var(--foil);
+  padding: 1.5em;
+}
+.bk-cover { box-shadow: inset 1.1em 0 1em -0.6em rgba(0, 0, 0, 0.55); }
+.bk-back-cover { box-shadow: inset -1.1em 0 1em -0.6em rgba(0, 0, 0, 0.55); }
+.bk-front.bk-face .bk-cover { border-radius: 0 0.6em 0.6em 0; }
+
+.bk-cover-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  text-align: center;
+  border: 1px solid rgba(214, 186, 120, 0.6);
+  outline: 1px solid rgba(214, 186, 120, 0.25);
+  outline-offset: 0.4em;
+  margin: 0.4em;
+  padding: 1.5em;
+}
+.bk-foil {
+  background: linear-gradient(175deg, var(--foil-hi), var(--foil) 45%, var(--foil-lo));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bk-cover-kicker,
+.bk-cover-foot {
+  font-size: 0.62em;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--foil);
+  opacity: 0.85;
+}
+.bk-monogram {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 3.4em;
+  width: 1.9em;
+  height: 1.9em;
+  display: grid;
+  place-items: center;
+  border: 0.04em solid var(--foil);
+  border-radius: 50%;
+  color: var(--foil-hi);
+  box-shadow: 0 0 0 0.12em rgba(214, 186, 120, 0.25), inset 0 0 0.4em rgba(0, 0, 0, 0.4);
+  margin: 0.3em 0;
+}
+.bk-monogram.is-small { font-size: 2.2em; }
+.bk-cover-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  font-size: 2.3em;
+  line-height: 1.05;
+}
+.bk-rule {
+  width: 5em;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--foil), transparent);
+}
+.bk-cover-sub {
+  font-size: 0.78em;
+  line-height: 1.6;
+  max-width: 17em;
+  color: #e8dcb8;
+  opacity: 0.85;
+}
+.bk-back-line {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.15em;
+  font-style: normal;
+}
+
+.bk-endpaper {
+  background-color: #17392a;
+  background-image:
+    radial-gradient(circle at 25% 25%, rgba(214, 186, 120, 0.22) 0.12em, transparent 0.14em),
+    radial-gradient(circle at 75% 75%, rgba(165, 230, 193, 0.14) 0.12em, transparent 0.14em),
+    linear-gradient(45deg, transparent 47%, rgba(214, 186, 120, 0.08) 48% 52%, transparent 53%),
+    linear-gradient(-45deg, transparent 47%, rgba(214, 186, 120, 0.08) 48% 52%, transparent 53%);
+  background-size: 2.2em 2.2em;
+  box-shadow: inset 1em 0 1em -0.6em rgba(0, 0, 0, 0.5);
+  padding: 2.5em;
+}
+.bk-end {
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  padding: 2em 2.2em;
+  border-radius: 0.3em;
+  box-shadow: 0 0.6em 1.4em rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+}
+.bk-fin {
+  font-family: "Fraunces", Georgia, serif;
+  font-style: normal;
+  font-size: 2.6em;
+  background-image: linear-gradient(175deg, #b8913f, #7a5a1e);
+}
+.bk-end p { font-size: 0.85em; color: var(--ink-soft); }
+
+.bk-blank::before {
+  content: "";
+  margin: auto;
+  width: 3em;
+  height: 3em;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 42, 35, 0.12);
+}
+
+/* ---------- typography ---------- */
+
+.bk-opener h3,
+.bk-contents-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.85em;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.bk-chapter {
+  display: block;
+  font-size: 0.6em;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ink-accent);
+  margin-bottom: 0.5em;
+  font-weight: 600;
+}
+.bk-lede {
+  font-size: 0.8em;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin-top: 0.6em;
+}
+.bk-subhead {
+  font-size: 0.62em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-accent);
+  font-weight: 600;
+}
+.bk-text {
+  font-size: 0.78em;
+  line-height: 1.62;
+  color: #2c3a32;
+  text-align: justify;
+  hyphens: auto;
+}
+.bk-dropcap::first-letter {
+  float: left;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 3.3em;
+  line-height: 0.85;
+  padding: 0.06em 0.1em 0 0;
+  color: var(--ink-accent);
+}
+.bk-note {
+  font-style: normal;
+  color: var(--ink-soft);
+  margin-top: auto;
+  text-align: left;
+}
+.bk-quote {
+  font-family: "Fraunces", Georgia, serif;
+  font-style: normal;
+  font-size: 1.05em;
+  line-height: 1.45;
+  color: var(--ink);
+  border-left: 0.18em solid var(--ink-accent);
+  padding: 0.2em 0 0.2em 0.9em;
+  margin: 0.2em 0;
+}
+
+/* tipped-in photo print */
+.bk-portrait {
+  align-self: center;
+  width: 7.6em;
+  margin: 0 0 0.3em;
+  padding: 0.3em 0.3em 1.1em;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(29, 42, 35, 0.12), 0 0.5em 1.2em rgba(60, 40, 10, 0.22);
+  transform: rotate(2.5deg);
+}
+.bk-portrait img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: center top; }
+
+.bk-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.55em 1em;
+  font-size: 0.74em;
+}
+.bk-facts dt { color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.85em; padding-top: 0.1em; }
+.bk-facts dd { color: var(--ink); font-weight: 500; }
+
+/* ---------- contents ---------- */
+
+.bk-toc { display: flex; flex-direction: column; gap: 0.2em; margin-top: 0.4em; }
+.bk-toc button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: 0.55em 0.3em;
+  border-radius: 0.25em;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.bk-toc button:hover { background: rgba(47, 133, 90, 0.09); color: var(--ink-accent); }
+.bk-toc-n { width: 2.2em; font-family: "Fraunces", Georgia, serif; font-size: 0.8em; color: var(--ink-accent); text-align: left; }
+.bk-toc-t { font-family: "Fraunces", Georgia, serif; font-size: 1em; }
+.bk-toc-dots { flex: 1; border-bottom: 1px dotted rgba(29, 42, 35, 0.35); transform: translateY(-0.25em); }
+.bk-toc-p { font-size: 0.8em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.bk-epigraph {
+  margin-top: auto;
+  font-family: "Fraunces", Georgia, serif;
+  font-style: normal;
+  font-size: 0.8em;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 0 1em;
+}
+
+/* ---------- chips, groups ---------- */
+
+.bk-chips { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.bk-chips span {
+  font-size: 0.66em;
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  background: #fff9;
+  border: 1px solid rgba(29, 42, 35, 0.14);
+  color: #34433a;
+}
+.bk-group h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.85em;
+  font-weight: 600;
+  margin-bottom: 0.5em;
+  color: var(--ink);
+}
+.bk-group h4 svg,
+.bk-services svg,
+.bk-edu svg { color: var(--ink-accent); flex: none; }
+.bk-group h4 svg { width: 1.15em; height: 1.15em; }
+
+/* ---------- projects ---------- */
+
+.bk-project {
+  display: grid;
+  grid-template-columns: 7.2em 1fr;
+  gap: 0.9em;
+  padding-bottom: 0.85em;
+  border-bottom: 1px solid rgba(29, 42, 35, 0.1);
+}
+.bk-project:last-child { border-bottom: 0; }
+.bk-project img {
+  width: 100%;
+  height: 9.5em;
+  object-fit: cover;
+  border-radius: 0.25em;
+  filter: sepia(0.25) saturate(0.9);
+  box-shadow: 0 0.3em 0.7em rgba(60, 40, 10, 0.2);
+  border: 0.2em solid #fff;
+}
+.bk-project-body { display: flex; flex-direction: column; gap: 0.4em; min-width: 0; }
+.bk-meta { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.6em; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-accent); font-weight: 600; }
+.bk-status { padding: 0.1em 0.6em; border-radius: 999px; letter-spacing: 0.06em; }
+.bk-status.is-completed { background: rgba(47, 133, 90, 0.14); color: #23704a; }
+.bk-status.is-live-demo { background: rgba(196, 140, 40, 0.16); color: #8a5f12; }
+.bk-status.is-concept { background: rgba(80, 96, 110, 0.14); color: #4a5864; }
+.bk-project h4 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 0.98em; line-height: 1.2; }
+.bk-project p {
+  font-size: 0.7em;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bk-project .bk-chips span { font-size: 0.6em; }
+
+.bk-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.7em;
+  font-weight: 600;
+  color: var(--ink-accent);
+  cursor: pointer;
+  margin-top: auto;
+}
+.bk-link svg { width: 1em; height: 1em; transition: transform 0.2s; }
+.bk-link:hover svg { transform: translateX(0.25em); }
+
+/* ---------- experience / education / services ---------- */
+
+.bk-job h4, .bk-edu h4 { font-family: "Fraunces", Georgia, serif; font-size: 1.1em; font-weight: 600; }
+.bk-role { font-size: 0.75em; color: var(--ink-accent); font-weight: 600; margin-top: 0.15em; }
+.bk-steps { display: flex; align-items: center; gap: 0.5em; margin: 0.9em 0; font-size: 0.68em; flex-wrap: wrap; }
+.bk-steps li { padding: 0.35em 0.8em; border-radius: 999px; border: 1px solid rgba(47, 133, 90, 0.35); background: #fff8; }
+.bk-steps li + li::before { content: "→"; margin: 0 0.6em 0 -1.4em; color: var(--ink-accent); }
+.bk-steps li + li { margin-left: 0.9em; background: rgba(47, 133, 90, 0.12); }
+.bk-list { display: flex; flex-direction: column; gap: 0.45em; font-size: 0.76em; color: #2c3a32; }
+.bk-list li { padding-left: 1.2em; position: relative; }
+.bk-list li::before { content: ""; position: absolute; left: 0.2em; top: 0.6em; width: 0.4em; height: 0.4em; border-radius: 50%; background: var(--ink-accent); }
+
+.bk-edu { display: flex; gap: 0.9em; align-items: flex-start; padding: 1em; border-radius: 0.4em; background: #fff8; border: 1px solid rgba(29, 42, 35, 0.1); }
+.bk-edu svg { width: 2em; height: 2em; }
+.bk-edu p { font-size: 0.74em; color: var(--ink-soft); margin-top: 0.15em; }
+.bk-years { display: block; font-size: 0.85em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.bk-values { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; }
+.bk-values div { display: flex; flex-direction: column; gap: 0.25em; padding: 0.8em; border-radius: 0.35em; border: 1px dashed rgba(47, 133, 90, 0.4); }
+.bk-values strong { font-family: "Fraunces", Georgia, serif; font-size: 0.9em; }
+.bk-values span { font-size: 0.66em; line-height: 1.45; color: var(--ink-soft); }
+
+.bk-services { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; flex: 1; }
+.bk-services div { display: flex; flex-direction: column; gap: 0.3em; padding: 0.75em; border-radius: 0.35em; background: #fff8; border: 1px solid rgba(29, 42, 35, 0.1); }
+.bk-services svg { width: 1.25em; height: 1.25em; }
+.bk-services strong { font-size: 0.74em; font-weight: 600; line-height: 1.25; }
+.bk-services span { font-size: 0.62em; line-height: 1.45; color: var(--ink-soft); }
+
+/* ---------- contact ---------- */
+
+.bk-contacts { display: flex; flex-direction: column; border-top: 1px solid rgba(29, 42, 35, 0.12); }
+.bk-contacts a {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.7em 0.2em;
+  font-size: 0.8em;
+  color: var(--ink);
+  border-bottom: 1px solid rgba(29, 42, 35, 0.12);
+  transition: color 0.2s, padding 0.2s;
+}
+.bk-contacts a:hover { color: var(--ink-accent); padding-left: 0.6em; }
+.bk-contacts svg { width: 1.1em; height: 1.1em; color: var(--ink-accent); }
+
+.bk-actions { display: flex; flex-wrap: wrap; gap: 0.6em; margin-top: auto; }
+.bk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.74em;
+  font-weight: 600;
+  padding: 0.75em 1.3em;
+  border-radius: 0.4em;
+  background: var(--ink-accent);
+  color: #fff;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.2s;
+}
+.bk-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.bk-btn svg { width: 1.1em; height: 1.1em; }
+.bk-btn.is-ghost { background: transparent; color: var(--ink); border: 1px solid rgba(29, 42, 35, 0.3); }
+.bk-btn.is-foil { background: var(--leather); color: var(--foil-hi); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-leaf, .bk-book, .bk-shadow { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
