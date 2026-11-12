@@ -1,0 +1,14 @@
+{
+  "name": "rj-inbox-bubble",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Always-on-top desktop bubble showing unread portfolio messages",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "electron": "^45.3.1"
+  }
+}

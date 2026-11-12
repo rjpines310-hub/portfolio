@@ -1,0 +1,132 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.supabase.co wss://*.supabase.co">
+<title>Inbox</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+
+  /* ---------- bubble ---------- */
+  #bubble { position: absolute; left: 16px; top: 16px; width: 72px; height: 72px; border-radius: 50%; cursor: pointer;
+            display: grid; place-items: center; background: radial-gradient(circle at 30% 25%, #1d2d25, #0B1210 70%);
+            border: 2px solid #A5E6C1; box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 4px rgba(165,230,193,.12);
+            transition: transform .18s ease, box-shadow .2s ease; }
+  #bubble:hover { transform: scale(1.06); box-shadow: 0 8px 22px rgba(0,0,0,.5), 0 0 0 6px rgba(165,230,193,.18); }
+  #bubble.dragging { cursor: grabbing; transform: scale(1.1); }
+  #bubble .rj { font-family: Georgia, "Times New Roman", serif; font-size: 30px; color: #F3F6F2; letter-spacing: -1px; margin-top: -2px; }
+  #bubble.offline { border-color: #6b7a73; filter: grayscale(.6); }
+
+  #badge { position: absolute; right: -6px; top: -6px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px;
+           background: #E5322D; color: #fff; font: 700 14px/28px "Segoe UI", sans-serif; text-align: center;
+           border: 2.5px solid #0B1210; box-shadow: 0 2px 6px rgba(0,0,0,.4); transform: scale(0); transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+  #badge.show { transform: scale(1); }
+  #badge.show::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid #E5322D; animation: ring 1.8s ease-out infinite; }
+  #bubble.bump { animation: bump .6s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes ring { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+  @keyframes bump { 0% { transform: scale(1); } 30% { transform: scale(1.22) rotate(-6deg); } 60% { transform: scale(.95) rotate(4deg); } 100% { transform: scale(1); } }
+
+  /* ---------- login ---------- */
+  #login { display: none; position: absolute; inset: 8px; padding: 18px; border-radius: 16px; background: #14201A; color: #F3F6F2;
+           border: 1px solid rgba(165,230,193,.25); box-shadow: 0 10px 30px rgba(0,0,0,.5); -webkit-app-region: drag; }
+  #login h1 { font-size: 15px; font-weight: 600; } #login p { font-size: 11.5px; color: #9aaba3; margin: 3px 0 12px; }
+  #login input, #login button { -webkit-app-region: no-drag; width: 100%; font: inherit; font-size: 13px; border-radius: 8px; padding: 8px 10px; }
+  #login input { background: #0B1210; border: 1px solid #2c3d35; color: #F3F6F2; margin-bottom: 8px; outline: none; }
+  #login input:focus { border-color: #2F855A; }
+  #login button { background: #2F855A; color: #fff; border: 0; font-weight: 600; cursor: pointer; }
+  #login button:disabled { opacity: .6; }
+  #login .err { color: #ff8a80; font-size: 11.5px; min-height: 15px; margin-top: 6px; }
+  #login .x { position: absolute; right: 10px; top: 8px; width: auto; padding: 2px 6px; background: none; color: #9aaba3; font-size: 16px; }
+  body.login #bubble { display: none; } body.login #login { display: block; }
+</style>
+</head>
+<body>
+  <div id="bubble" class="offline" title="Inbox"><span class="rj">RJ</span><span id="badge"></span></div>
+
+  <form id="login">
+    <button type="button" class="x" title="Quit" id="quit">×</button>
+    <h1>Inbox bubble</h1>
+    <p>Sign in once with your portfolio inbox login.</p>
+    <input id="email" type="email" placeholder="Email" required autocomplete="username">
+    <input id="password" type="password" placeholder="Password" required autocomplete="current-password">
+    <button id="go">Sign in</button>
+    <div class="err" id="err"></div>
+  </form>
+
+  <script src="node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://jbybjkthrxkmupsbqnzp.supabase.co'
+    const SUPABASE_KEY = 'sb_publishable_eL2WXBNpi9G_nr0acFdX6A_SbkWNFJ4' // public key; access is limited by row level security
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: localStorage } })
+
+    const $ = id => document.getElementById(id)
+    const bubbleEl = $('bubble'), badge = $('badge')
+    let count = 0, channel = null, timer = null
+
+    function setCount(n) {
+      if (n > count) { bubbleEl.classList.remove('bump'); void bubbleEl.offsetWidth; bubbleEl.classList.add('bump') }
+      count = n
+      badge.textContent = n > 99 ? '99+' : String(n)
+      badge.classList.toggle('show', n > 0)
+    }
+
+    async function refresh() {
+      const { count: n, error } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('read', false)
+      if (error) { bubbleEl.classList.add('offline'); bubbleEl.title = 'Offline: ' + error.message; return }
+      bubbleEl.classList.remove('offline')
+      setCount(n ?? 0)
+      const { data } = await sb.from('messages').select('name, subject').eq('read', false).order('created_at', { ascending: false }).limit(1)
+      bubbleEl.title = n ? `${n} unread · latest from ${data?.[0]?.name ?? '…'}${data?.[0]?.subject ? ' — ' + data[0].subject : ''}` : 'No unread messages'
+    }
+
+    function startWatching() {
+      document.body.classList.remove('login'); window.bubble.mode('bubble')
+      refresh()
+      channel = sb.channel('bubble').on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => refresh()).subscribe()
+      timer = setInterval(refresh, 30000) // fallback if live updates drop
+    }
+    function stopWatching() {
+      if (channel) sb.removeChannel(channel); channel = null
+      clearInterval(timer); setCount(0)
+      document.body.classList.add('login'); window.bubble.mode('login')
+      setTimeout(() => $('email').focus(), 50)
+    }
+
+    // ---- drag vs click on the bubble ----
+    let down = null
+    bubbleEl.addEventListener('mousedown', e => {
+      if (e.button !== 0) return
+      down = { x: e.screenX, y: e.screenY, moved: false }
+      window.bubble.dragStart()
+    })
+    window.addEventListener('mousemove', e => {
+      if (!down) return
+      if (!down.moved && Math.hypot(e.screenX - down.x, e.screenY - down.y) > 4) { down.moved = true; bubbleEl.classList.add('dragging') }
+      if (down.moved) window.bubble.dragMove()
+    })
+    window.addEventListener('mouseup', () => {
+      if (!down) return
+      const wasDrag = down.moved; down = null
+      bubbleEl.classList.remove('dragging')
+      window.bubble.dragEnd()
+      if (!wasDrag) window.bubble.openInbox()
+    })
+    bubbleEl.addEventListener('contextmenu', e => { e.preventDefault(); window.bubble.menu() })
+
+    // ---- login ----
+    $('login').addEventListener('submit', async e => {
+      e.preventDefault(); $('go').disabled = true; $('err').textContent = ''
+      const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value })
+      $('go').disabled = false
+      if (error) { $('err').textContent = 'Wrong email or password.'; return }
+      $('password').value = ''
+      startWatching()
+    })
+    $('quit').addEventListener('click', () => window.close())
+    window.bubble.onSignOut(async () => { await sb.auth.signOut(); stopWatching() })
+
+    sb.auth.getSession().then(({ data }) => data.session ? startWatching() : stopWatching())
+  </script>
+</body>
+</html>
