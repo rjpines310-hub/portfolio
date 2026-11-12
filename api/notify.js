@@ -1,6 +1,6 @@
 // Vercel function: called by a Supabase trigger when a contact message arrives (see supabase/notifications.sql).
 // Sends a desktop push notification to every browser where alerts were turned on in #admin.
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 
 export async function POST(req) {
   if (!process.env.NOTIFY_SECRET || req.headers.get('x-notify-secret') !== process.env.NOTIFY_SECRET) {
