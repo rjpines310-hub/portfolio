@@ -1,9 +1,10 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Sun, Moon, Menu, X, ArrowRight, House } from 'lucide-react'
 import { useTheme } from './theme'
 import { useRoute, tabs, tabLabel, projectHref, type Tab } from './router'
 import { caseStudies } from './data/caseStudies'
+import { projects } from './data/projects'
 import { ScrollProgress, CursorGlow } from './components/Motion'
 import { socials } from './data/socials'
 import { disciplines } from './data/disciplines'
@@ -25,8 +26,42 @@ function PageTop({ children }: { children: ReactNode }) {
   return children
 }
 
+// Panel that sweeps over the screen with the next page's name whenever the route changes (not on first load)
+function RouteCurtain({ routeKey, label }: { routeKey: string, label: string }) {
+  const reduce = useReducedMotion()
+  const [prev, setPrev] = useState(routeKey)
+  const [count, setCount] = useState(0)
+  if (prev !== routeKey) { setPrev(routeKey); setCount(c => c + 1) }
+  if (!count || reduce) return null
+  const ease = [0.76, 0, 0.24, 1] as const
+  return (
+    <motion.div key={count} aria-hidden className="fixed inset-0 z-[60] pointer-events-none grid place-items-center bg-surface"
+      initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
+      animate={{ clipPath: ['inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 0%)', 'inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'] }}
+      transition={{ duration: 0.95, times: [0, 0.38, 0.6, 1], ease }}>
+      <motion.div className="text-center" initial={{ opacity: 0, y: 24 }} animate={{ opacity: [0, 1, 1, 0], y: [24, 0, 0, -24] }} transition={{ duration: 0.95, times: [0.15, 0.4, 0.6, 0.85], ease }}>
+        <p className="px-6 max-w-4xl font-display text-5xl sm:text-7xl text-text leading-[1.05]">{label}</p>
+        <span className="mt-4 block mx-auto h-0.5 w-16 rounded-full bg-accent"/>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+// true once the loading screen in index.html has faded out
+function useAppReady() {
+  const [ready, setReady] = useState(() => { const b = document.getElementById('boot'); return !b || b.classList.contains('done') })
+  useEffect(() => {
+    if (ready) return
+    const on = () => setReady(true)
+    document.addEventListener('app:ready', on)
+    return () => document.removeEventListener('app:ready', on)
+  }, [ready])
+  return ready
+}
+
 export default function App() {
   const { dark, setDark } = useTheme()
+  const ready = useAppReady()
   const { tab, project, admin } = useRoute()
   const [menuOpen, setMenuOpen] = useState(false)
   const [modal, setModal] = useState<Project | null>(null)
@@ -45,12 +80,18 @@ export default function App() {
   }
 
   const linkClass = (t: Tab) => tab === t ? 'text-text bg-white/10' : 'text-muted hover:text-text hover:bg-white/5'
+  const routeKey = admin ? 'admin' : project ? `project/${project}` : tab
+  const routeName = admin ? 'Inbox' : project ? (projects.find(p => p.id === project)?.title ?? 'Project') : tabLabel(tab)
+
+  // the loading screen covers the page until then; render after so every intro animation is seen
+  if (!ready) return <div className="min-h-screen bg-bg"/>
 
   return (
     <div className="min-h-screen bg-bg text-text font-sans overflow-x-clip">
       <ScrollProgress/>
       <CursorGlow/>
-      <nav className="fixed top-3 inset-x-0 z-40 px-3">
+      <RouteCurtain routeKey={routeKey} label={routeName}/>
+      <motion.nav className="fixed top-3 inset-x-0 z-40 px-3" initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}>
         <div className="max-w-5xl mx-auto h-14 pl-5 pr-2 flex items-center justify-between rounded-full border border-white/10 bg-bg/60 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
           <a href="#home" className="flex items-baseline gap-1.5">
             <span className="font-display text-2xl leading-none text-text">RJ</span>
@@ -77,11 +118,11 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
-      </nav>
+      </motion.nav>
 
       {/* each tab is its own page; start the next one at the top once the old one has faded out */}
       <AnimatePresence mode="wait">
-        <motion.main key={admin ? 'admin' : project ? `project/${project}` : tab} className="relative z-10"
+        <motion.main key={routeKey} className="relative z-10"
           initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
           <PageTop>{admin ? <Admin/> : project ? <CaseStudy id={project}/> : pages[tab]}</PageTop>
