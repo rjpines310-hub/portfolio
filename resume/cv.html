@@ -1,0 +1,134 @@
+<!doctype html>
+<!-- Source for public/resume.pdf. Rebuild with: npm run cv -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Renato (RJ) Pines Jr. — CV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --side: #101916; --mint: #6fdcaa; --green: #1f7a4f; --ink: #16201c; --muted: #66706b; --line: #dfe7e3; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); font-size: 9.2pt; line-height: 1.4;
+         background: linear-gradient(to right, var(--side) 0 70mm, #fff 70mm); }
+  .page { display: grid; grid-template-columns: 70mm 1fr; height: 297mm; overflow: hidden; }
+  a { color: inherit; text-decoration: none; }
+
+  aside { color: #e8efec; padding: 11mm 8mm 8mm 9mm; }
+  .photo { width: 30mm; height: 30mm; border-radius: 50%; border: 2.2px solid var(--mint); object-fit: cover; display: block; margin: 0 auto 5mm; }
+  aside h2 { color: var(--mint); font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; margin: 5mm 0 2.4mm; }
+  .label { color: #8fa39a; font-size: 6.6pt; letter-spacing: .14em; text-transform: uppercase; }
+  .val { font-size: 8.6pt; margin-bottom: 1.8mm; word-break: break-word; }
+  .grp { color: #8fa39a; font-size: 7pt; margin: 1.8mm 0 1mm; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.1mm; }
+  .chips span { border: 1px solid #2f4a3f; border-radius: 99px; padding: .5mm 2.2mm; font-size: 7.4pt; }
+  .edu { margin-bottom: 1.8mm; }
+  .edu b { display: block; font-size: 8.6pt; }
+  .edu span { display: block; font-size: 8pt; color: #c9d6d0; }
+  .edu small { color: #8fa39a; font-size: 7.2pt; }
+
+  main { padding: 11mm 11mm 8mm 10mm; }
+  h1 { font-size: 25pt; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+  .role { color: var(--green); font-size: 12pt; font-weight: 600; margin-top: 1.5mm; }
+  .intro { color: #3d4843; margin-top: 3mm; font-size: 9.4pt; }
+  main h2 { color: var(--green); font-size: 8.4pt; letter-spacing: .22em; text-transform: uppercase; border-bottom: 1px solid var(--line); padding-bottom: 1.6mm; margin: 4.6mm 0 2.6mm; }
+  .item { margin-bottom: 2.4mm; break-inside: avoid; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+  .row h3 { font-size: 10pt; font-weight: 700; }
+  .meta { color: var(--muted); font-size: 7.6pt; white-space: nowrap; }
+  .sub { color: var(--green); font-size: 8.6pt; font-weight: 500; }
+  ul { margin: 1mm 0 0 4mm; }
+  li { margin-bottom: .6mm; }
+  .proj { display: grid; grid-template-columns: 1fr auto; column-gap: 3mm; margin-bottom: 1.8mm; break-inside: avoid; }
+  .proj b { font-size: 9pt; }
+  .proj p { grid-column: 1 / -1; color: #3d4843; font-size: 8.4pt; }
+  .proj .link { color: var(--green); font-size: 7.6pt; font-weight: 500; white-space: nowrap; }
+  .note { color: var(--muted); font-size: 7.6pt; margin: -1.5mm 0 2.5mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside>
+    <img class="photo" src="../public/me/toga-face.jpg" alt="">
+
+    <h2>Contact</h2>
+    <div class="label">Email</div><div class="val"><a href="mailto:rjpines310@gmail.com">rjpines310@gmail.com</a></div>
+    <div class="label">Portfolio</div><div class="val"><a href="https://rjpines.vercel.app">rjpines.vercel.app</a></div>
+    <div class="label">GitHub</div><div class="val"><a href="https://github.com/rjpines310-hub">github.com/rjpines310-hub</a></div>
+    <div class="label">Location</div><div class="val">Philippines</div>
+
+    <h2>Skills</h2>
+    <div class="grp">Frontend</div>
+    <div class="chips"><span>TypeScript</span><span>React</span><span>Next.js</span><span>React Native</span><span>Tailwind CSS</span><span>Framer Motion</span></div>
+    <div class="grp">Backend</div>
+    <div class="chips"><span>Node.js</span><span>Express</span><span>PHP / Laravel</span><span>Python / FastAPI</span><span>REST APIs</span><span>JWT &amp; OAuth</span><span>Socket.IO</span></div>
+    <div class="grp">Data</div>
+    <div class="chips"><span>PostgreSQL</span><span>MySQL</span><span>Prisma</span><span>MongoDB</span><span>Firebase</span><span>Supabase</span></div>
+    <div class="grp">Tools</div>
+    <div class="chips"><span>Git &amp; GitHub</span><span>Docker</span><span>Vercel</span><span>GitHub Actions</span><span>Figma</span><span>Postman</span><span>Linux</span></div>
+
+    <h2>Strengths</h2>
+    <div class="chips"><span>Cybersecurity</span><span>Role-based access</span><span>Deployment</span><span>Process automation</span><span>Data &amp; reporting</span></div>
+
+    <h2>Education</h2>
+    <div class="edu"><b>BS Information Technology</b><span>Universidad de Manila</span><small>Cybersecurity · 2022 – 2026</small></div>
+    <div class="edu"><b>Senior High School, ICT Strand</b><span>Philippine Women's University</span><small>2020 – 2022</small></div>
+    <div class="edu"><b>Secondary Education</b><span>Ignacio Villamor High School</span><small>2016 – 2020</small></div>
+    <div class="edu"><b>Primary Education</b><span>Rafael Palma Elementary School</span><small>2012 – 2016</small></div>
+  </aside>
+
+  <main>
+    <h1>Renato (RJ) Pines Jr.</h1>
+    <p class="role">Full-Stack Developer</p>
+    <p class="intro">I build websites, web and mobile apps, and business systems end to end, from the first screen to the server. Cybersecurity-trained, with a background in workforce operations.</p>
+
+    <h2>Experience</h2>
+    <div class="item">
+      <div class="row"><h3>Full-Stack Developer</h3><span class="meta">Freelance</span></div>
+      <p class="sub">Independent Projects &amp; Client Solutions</p>
+      <ul>
+        <li>Build web and mobile apps from design to deployment.</li>
+        <li>Design databases, authentication and role-based access.</li>
+      </ul>
+    </div>
+    <div class="item">
+      <div class="row"><h3>Workforce Management Supervisor</h3><span class="meta">Startek Philippines Inc.</span></div>
+      <p class="sub">Promoted from Real-Time Analyst</p>
+      <ul>
+        <li>Monitored staffing, service levels and adherence in real time.</li>
+        <li>Built Excel reports and tracking tools for Operations.</li>
+        <li>Coordinated with team leads to resolve staffing and performance issues.</li>
+      </ul>
+    </div>
+
+    <h2>Live Demos</h2>
+    <p class="note">Full systems: public website + admin panel. Try them at the links.</p>
+    <div class="proj"><b>Hotel &amp; Resort Booking System</b><a class="link" href="https://grand-resort-hotel.vercel.app/">grand-resort-hotel.vercel.app</a>
+      <p>Direct booking plus front desk, housekeeping, rates and invoicing.</p></div>
+    <div class="proj"><b>Warehouse &amp; Inventory Management</b><a class="link" href="https://stackline-wms.vercel.app/">stackline-wms.vercel.app</a>
+      <p>Multi-site stock, purchase orders and order fulfillment, with analytics.</p></div>
+    <div class="proj"><b>Travel Agency Booking Platform</b><a class="link" href="https://altura-journeys.vercel.app/">altura-journeys.vercel.app</a>
+      <p>Tour search and booking, with approvals, payments and departures.</p></div>
+    <div class="proj"><b>Gym Management &amp; Fitness Website</b><a class="link" href="https://peakform-gym-alpha.vercel.app/">peakform-gym-alpha.vercel.app</a>
+      <p>QR check-in, memberships, classes, POS and an audit log.</p></div>
+    <div class="proj"><b>Bar &amp; Nightlife Website</b><a class="link" href="https://the-gilded-hour-coral.vercel.app/">the-gilded-hour-coral.vercel.app</a>
+      <p>Table reservations, menu, events and promotions, with inventory and sales reports.</p></div>
+    <div class="proj"><b>Coffee Shop &amp; Restaurant System</b><a class="link" href="https://brew-and-bite-amber.vercel.app/">brew-and-bite-amber.vercel.app</a>
+      <p>Online ordering and rewards feeding a POS and kitchen queue, with inventory.</p></div>
+    <div class="proj"><b>Clothing &amp; Apparel E-Commerce</b><a class="link" href="https://clothing-store-demo-seven.vercel.app/">clothing-store-demo-seven.vercel.app</a>
+      <p>Storefront with variants and checkout, plus inventory, returns and POS.</p></div>
+
+    <h2>Completed Projects</h2>
+    <div class="proj"><b>OJT Management System</b><span class="meta">PHP · MySQL · JavaScript</span>
+      <p>Internship platform with geofenced selfie attendance, tasks and evaluations.</p></div>
+    <div class="proj"><b>Face Recognition Attendance System</b><span class="meta">ASP.NET Core · FastAPI · MySQL</span>
+      <p>Attendance by face for a government office, with schedules and payroll-ready logs.</p></div>
+    <div class="proj"><b>VAWC Case Reporting System</b><span class="meta">PHP 8.2 · MySQL · Leaflet</span>
+      <p>Secure case reporting for an LGU, with audit trails and heatmaps.</p></div>
+    <div class="proj"><b>Cosmetic E-Commerce App</b><span class="meta">React Native · Node.js · PostgreSQL</span>
+      <p>Mobile shop plus inventory, orders, POS and staff permissions.</p></div>
+  </main>
+</div>
+</body>
+</html>

@@ -211,7 +211,7 @@ function buildPages(goToPage: (n: number) => void, openProject: (p: Project) => 
           </ul>
           <div className="bk-actions">
             <a href="#contact" className="bk-btn">Send a message</a>
-            <a href="/resume.pdf" download className="bk-btn is-ghost"><Download /> Download CV</a>
+            <a href="/resume.pdf" download="RJ-Pines-CV.pdf" className="bk-btn is-ghost"><Download /> Download CV</a>
           </div>
         </>
       ),

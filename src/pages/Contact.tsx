@@ -57,7 +57,7 @@ export default function Contact() {
                 </Reveal>
               ))}
             </div>
-            <a href="/resume.pdf" download className="mt-4 inline-flex items-center gap-2 text-sm text-muted hover:text-text"><Download size={15}/> Download my CV</a>
+            <a href="/resume.pdf" download="RJ-Pines-CV.pdf" className="mt-4 inline-flex items-center gap-2 text-sm text-muted hover:text-text"><Download size={15}/> Download my CV</a>
 
             <div className="mt-12">
               <p className="text-[11px] uppercase tracking-[0.22em] text-muted mb-4">What happens next</p>

@@ -108,7 +108,7 @@ export default function Home({ openProject }: { openProject: (p: Project) => voi
                 <motion.a key={label} whileHover={{ y:-3 }} href={href} target={href.startsWith('mailto') ? undefined : '_blank'} rel="noreferrer" aria-label={label}
                   className="grid place-items-center w-10 h-10 rounded-full border border-white/10 bg-white/[0.03] hover:text-text hover:border-accent/40 transition-colors"><Icon size={17}/></motion.a>
               ))}
-              <a href="/resume.pdf" download className="ml-2 text-sm hover:text-text inline-flex items-center gap-1.5"><Download size={15}/> Download CV</a>
+              <a href="/resume.pdf" download="RJ-Pines-CV.pdf" className="ml-2 text-sm hover:text-text inline-flex items-center gap-1.5"><Download size={15}/> Download CV</a>
             </motion.div>
           </motion.div>
           <HeroPhotos/>
